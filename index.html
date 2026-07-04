@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>电磁实验室：失控边缘</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:'Segoe UI','Microsoft YaHei',sans-serif;background:#0a0a1a;color:#fff;overflow:hidden;height:100vh}
+#menu{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;background:radial-gradient(ellipse at center,#1a1a3a,#0a0a1a)}
+#menu h1{font-size:34px;color:#0ff;text-shadow:0 0 30px #0ff;margin:0 0 6px}
+#menu .sub{color:#aaa;font-size:13px;margin-bottom:22px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;max-width:460px;width:90%}
+.card{background:rgba(20,20,50,.85);border:2px solid #335;border-radius:10px;padding:12px;cursor:pointer;transition:.3s;text-align:center}
+.card:hover{border-color:#0ff;box-shadow:0 0 16px rgba(0,255,255,.3)}.card.lock{opacity:.4;pointer-events:none}
+.card .n{font-size:18px;color:#0ff;font-weight:bold}.card .t{font-size:13px;margin:3px 0}.card .d{font-size:10px;color:#999}
+.badge{display:inline-block;padding:2px 7px;border-radius:7px;font-size:9px;margin-top:3px}
+.bc{background:#063;color:#0f0}.by{background:#330;color:#fa0}.bl{background:#333;color:#666}
+#game{display:none;height:100vh;flex-direction:column}
+#top{display:flex;justify-content:space-between;padding:6px 10px;background:rgba(0,0,0,.5);border-bottom:1px solid #335}
+#obj{color:#fa0;font-size:11px;max-width:300px}#st{font-size:10px;padding:3px 7px;border-radius:3px}
+.ss{color:#0f0;background:rgba(0,255,0,.1)}.sw{color:#fa0;background:rgba(255,170,0,.1)}.sd{color:#f44;background:rgba(255,0,0,.1)}
+#main{flex:1;display:flex;position:relative}
+#scene{flex:1;position:relative;background:#0d0d22;overflow:hidden}
+#scene canvas{position:absolute;top:0;left:0;width:100%;height:100%}
+#info{position:absolute;top:6px;left:8px;background:rgba(0,0,0,.7);color:#0ff;padding:5px 8px;border-radius:4px;font-size:10px;z-index:10}
+#side{width:190px;background:rgba(0,0,0,.7);padding:8px;display:flex;flex-direction:column;gap:5px;border-left:1px solid #335;overflow-y:auto}
+#side button{width:100%;padding:6px 8px;background:#1a3a4a;color:#0cf;border:1px solid #0cf;border-radius:4px;cursor:pointer;font-weight:700;font-size:10px}
+#side button:hover{background:#0cf;color:#000}
+#side .sl{font-size:10px;margin-bottom:2px}#side input{width:100%}#side label{color:#ccc;font-size:9px}
+#bottom{padding:6px 12px;background:rgba(0,0,0,.6);border-top:1px solid #335;display:flex}
+#ai{flex:1;color:#fff;font-size:12px;padding:5px 10px;background:rgba(20,20,30,.8);border-radius:5px;border-left:3px solid #fa0}
+#hint{position:absolute;bottom:55px;left:8px;color:#ccc;font-size:9px;max-width:200px;background:rgba(0,0,0,.8);padding:5px;border-radius:3px;display:none;z-index:10}
+#vic-over{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,.6);z-index:100;display:none;align-items:center;justify-content:center}
+#vic-card{background:linear-gradient(135deg,rgba(10,20,40,.95),rgba(20,40,60,.95));border:2px solid #0ff;border-radius:10px;padding:16px 20px;color:#fff;text-align:center;box-shadow:0 0 30px rgba(0,255,255,.4);max-width:340px}
+#vic-card h2{font-size:16px;color:#0ff;margin:0 0 3px}#vic-card .sub{color:#ccc;font-size:9px;margin-bottom:6px}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:3px;text-align:left;margin:6px 0;padding:5px;background:rgba(255,255,255,.05);border-radius:3px;font-size:9px}
+.sl2{color:#aaa}.sv{color:#0f0;font-size:12px;font-weight:bold}
+.fh{color:#fa0;font-size:10px;margin:5px 0;padding:3px;background:rgba(255,170,0,.1);border-radius:3px}
+#vic-card button{margin:2px;padding:5px 12px;font-size:10px;border:none;border-radius:3px;cursor:pointer}
+#bn{background:#0a3;color:#fff}#bm{background:#333;color:#ccc}
+@keyframes confettiFall{0%{transform:translateY(0) rotate(0deg);opacity:1}100%{transform:translateY(100vh) rotate(720deg);opacity:0}}
+</style>
+</head>
+<body>
+
+<div id="menu">
+<h1>⚡ 电磁实验室：失控边缘</h1>
+<div class="sub">用物理知识修复设备，逃出生天</div>
+<div class="grid">
+<div class="card" onclick="sl(1)" id="c1"><div class="n">01</div><div class="t">备用电源重启</div><div class="d">恒定电流·欧姆定律</div><span class="badge by" id="b1">当前任务</span></div>
+<div class="card lock" onclick="sl(2)" id="c2"><div class="n">02</div><div class="t">穿越高压隔离区</div><div class="d">静电场·等势面</div><span class="badge bl" id="b2">🔒 未解锁</span></div>
+<div class="card lock" onclick="sl(3)" id="c3"><div class="n">03</div><div class="t">粒子加速器校准</div><div class="d">磁场·洛伦兹力</div><span class="badge bl" id="b3">🔒 未解锁</span></div>
+<div class="card lock" id="c4"><div class="n">04</div><div class="t">电磁感应逃生</div><div class="d">法拉第定律</div><span class="badge bl" id="b4">🔒 即将推出</span></div>
+</div></div>
+
+<div id="game">
+<div id="top"><div id="obj">🎯 <span id="ot"></span></div><div id="st" class="ss">● 运行中</div></div>
+<div id="main">
+<div id="scene"><canvas id="cv"></canvas><div id="info"></div><div id="hint"></div></div>
+<div id="side"><div id="ctls"></div><button onclick="rm()" style="background:#333;color:#ccc">🏠 返回菜单</button></div>
+</div>
+<div id="bottom"><div id="ai">💬 伏特：系统启动中...</div></div>
+</div>
+
+<div id="vic-over"><div id="vic-card">
+<h2 id="vt"></h2><div class="sub" id="vs"></div><div class="stats" id="vst"></div><div class="fh" id="vf"></div>
+<p style="color:#ddd;font-size:9px" id="vm"></p>
+<button id="bn" onclick="nl()">▶ 进入下一关</button><button id="bm" onclick="rm()">🏠 返回菜单</button>
+</div></div>
+
+<script>
+// ==================== 全局变量 ====================
+let cl=0,cp=new Set(),ai2=null,gd={};
+
+// ==================== 工具函数 ====================
+function $(id){return document.getElementById(id)}
+function sa(m){$('ai').innerHTML='💬 伏特：'+m}
+function so(t){$('ot').textContent=t}
+function si(h){$('info').innerHTML=h}
+function sc(h){$('ctls').innerHTML=h}
+function sh(h){var e=$('hint');e.style.display='block';e.innerHTML=h}
+function hh(){$('hint').style.display='none'}
+function ss2(m,c){var e=$('st');e.textContent=m;e.className=c||'ss'}
+
+// ==================== 菜单与关卡管理 ====================
+function um(){
+for(var i=1;i<=3;i++){var c=$('c'+i),b=$('b'+i);if(!c||!b)continue;
+if(cp.has(i)){c.classList.remove('lock');c.style.pointerEvents='auto';b.className='badge bc';b.textContent='✅ 已完成'}
+else if(i===1||cp.has(i-1)){c.classList.remove('lock');c.style.pointerEvents='auto';b.className='badge by';b.textContent='当前任务'}
+else{c.classList.add('lock');c.style.pointerEvents='none';b.className='badge bl';b.textContent='🔒 未解锁'}}}
+
+function sl(lv){
+if(lv>1&&!cp.has(lv-1))return;
+sg();cl=lv;
+$('menu').style.display='none';$('game').style.display='flex';
+ru();
+if(lv===1)i1();else if(lv===2)i2();else i3();
+ds(lv);
+}
+
+function rm(){
+sg();if(gd.r)gd.r();
+$('game').style.display='none';$('menu').style.display='flex';
+um();
+}
+
+function nl(){
+cp.add(cl);sg();if(gd.r)gd.r();
+var n=cl+1;
+if(n<=3){$('vic-over').style.display='none';cl=n;if(n===2)i2();else i3();ds(n);}
+else rm();
+}
+
+function sg(){if(ai2){cancelAnimationFrame(ai2);ai2=null;}if(gd.gr!==undefined)gd.gr=false;}
+function ru(){$('vic-over').style.display='none';hh();ss2('● 运行中','ss');}
+
+function tv(d){
+cp.add(cl);um();
+$('vt').textContent=d.t||'🔓 完成！';
+$('vs').textContent='第'+cl+'关 —— '+d.ln;
+$('vst').innerHTML=d.st||'';
+$('vf').innerHTML=d.fh||'';
+$('vm').textContent=d.msg||'';
+$('bn').style.display=cl<3?'inline-block':'none';
+$('vic-over').style.display='flex';
+sa(d.ai||'任务完成！');
+ss2('★ 完成','ss');
+}
+
+// ==================== 场景绘制 ====================
+function ds(lv){
+var cv=$('cv'),ctx=cv.getContext('2d'),r=cv.parentElement.getBoundingClientRect();
+cv.width=r.width;cv.height=r.height;
+var W=cv.width,H=cv.height;
+ctx.fillStyle='#0d0d22';ctx.fillRect(0,0,W,H);
+
+if(lv===1){
+var cx=W/2,cy=H/2;
+ctx.strokeStyle='rgba(0,150,150,.1)';
+for(var x=0;x<W;x+=25){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+for(var y=0;y<H;y+=25){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+ctx.fillStyle='#3366aa';ctx.fillRect(cx-130,cy-35,55,55);
+ctx.fillStyle='#fff';ctx.font='9px sans-serif';ctx.fillText('电源',cx-115,cy-5);
+ctx.fillStyle='#aa6644';ctx.fillRect(cx+20,cy-25,65,22);ctx.fillText('电阻8Ω',cx+28,cy-10);
+ctx.fillStyle='#44aa44';ctx.fillRect(cx+20,cy+22,65,22);ctx.fillText('负载10Ω',cx+28,cy+37);
+ctx.strokeStyle='#ccaa44';ctx.lineWidth=2;
+ctx.beginPath();ctx.moveTo(cx-75,cy-8);ctx.lineTo(cx+20,cy-14);ctx.stroke();
+ctx.beginPath();ctx.moveTo(cx+85,cy-14);ctx.lineTo(cx+85,cy+33);ctx.stroke();
+ctx.beginPath();ctx.moveTo(cx+20,cy+33);ctx.lineTo(cx-75,cy+18);ctx.stroke();
+ctx.beginPath();ctx.moveTo(cx-75,cy+18);ctx.lineTo(cx-75,cy-8);ctx.stroke();
+}else if(lv===2){
+var cx=W/2,cy=H/2;
+for(var i=0;i<8;i++){
+ctx.strokeStyle='rgba(255,'+(100+i*15)+',0,'+(0.3+i*0.08)+')';ctx.lineWidth=1+i*0.3;
+ctx.beginPath();
+for(var x2=0;x2<W;x2+=5){var y2=cy+Math.sin(x2*0.01+i*0.5)*(22+i*16);if(x2===0)ctx.moveTo(x2,y2);else ctx.lineTo(x2,y2);}
+ctx.stroke();
+}
+ctx.fillStyle='#0f0';ctx.beginPath();ctx.arc(22,cy,8,0,Math.PI*2);ctx.fill();
+ctx.fillStyle='#fff';ctx.font='9px sans-serif';ctx.fillText('起点',6,cy-16);
+ctx.fillStyle='#0ff';ctx.beginPath();ctx.arc(W-22,cy,8,0,Math.PI*2);ctx.fill();
+ctx.fillText('出口',W-50,cy-16);
+ctx.fillStyle='rgba(255,0,0,.2)';ctx.fillRect(cx-45,cy-30,90,60);
+ctx.fillStyle='#f44';ctx.fillText('⚠高压区',cx-22,cy+4);
+}else if(lv===3){
+var cx=W/2,cy=H/2;
+for(var x3=35;x3<W-35;x3+=28){for(var y3=35;y3<H-35;y3+=28){ctx.fillStyle='rgba(0,150,255,.5)';ctx.font='11px sans-serif';ctx.fillText('⊗',x3,y3);}}
+ctx.fillStyle='#f44';ctx.beginPath();ctx.arc(45,cy,7,0,Math.PI*2);ctx.fill();
+ctx.fillStyle='#fff';ctx.font='9px sans-serif';ctx.fillText('电子源',12,cy-14);
+ctx.strokeStyle='#0f0';ctx.lineWidth=2;ctx.strokeRect(W-80,cy-18,40,36);
+ctx.fillStyle='#0f0';ctx.fillText('接收槽',W-78,cy-24);
+ctx.strokeStyle='rgba(255,170,0,.6)';ctx.lineWidth=2;
+ctx.beginPath();ctx.arc(45,cy+90,95,-Math.PI/2,Math.PI/3);ctx.stroke();
+ctx.fillStyle='#fa0';ctx.fillText('电子轨迹',120,cy+35);
+}
+}
+window.addEventListener('resize',function(){if(cl>0)ds(cl);});
+
+// ==================== 第一关：备用电源重启 ====================
+function i1(){
+so('使负载电压达10V±1V，电流≤3A');
+sa('请构建电路，让负载两端达到<b>10V</b>，电流不超过<b>3A</b>。');
+sc('<div class="sl"><label>电源电压(V)</label><input type="range" id="l1v" min="0" max="24" value="12" step="0.1"><span id="l1vv" style="color:#0ff">12.0</span></div><button id="l1c1">🔧 配置A：4Ω</button><button id="l1c2">🔧 配置B：4+6Ω串联</button><button id="l1c3">🔧 配置C：8∥12Ω并联</button><button id="l1sh">⚠ 短路</button><button id="l1re">🔁 重置</button>');
+si('🔌电源:<span id="l1v2">12.0</span>V ⚡电流:<span id="l1i">0.00</span>A<br>📐负载电压:<span id="l1vl">0.00</span>V');
+
+var Rl=4,Rt=14,vg=12,cr=0,lv2=0,md='correct',go=false,wn=false,gr=true,st=Date.now(),ht=0;
+function ca(){if(md==='short'){cr=vg/0.5;lv2=0;}else{cr=vg/Rt;lv2=cr*Rl;}}
+function up(){$('l1v2').textContent=vg.toFixed(1);$('l1i').textContent=cr.toFixed(2);$('l1vl').textContent=lv2.toFixed(2);$('l1i').style.color=cr>3?'#f44':'#0ff';$('l1vl').style.color=Math.abs(lv2-10)<1?'#0f0':'#fff';}
+function fl(m){go=true;gr=false;sa(m);ss2('⚠ 失败','sd');hh();}
+function wf(){wn=true;gr=false;var t=((Date.now()-st)/1000).toFixed(1);
+tv({t:'🔓 门锁已解除！',ln:'备用电源重启',st:'<div><span class="sl2">电流</span><br><span class="sv">'+cr.toFixed(2)+'A</span></div><div><span class="sl2">电源</span><br><span class="sv">'+vg.toFixed(1)+'V</span></div><div><span class="sl2">负载电压</span><br><span class="sv">'+lv2.toFixed(2)+'V</span></div><div><span class="sl2">用时</span><br><span class="sv">'+t+'s</span></div>',fh:'✅ <b>U负载=U×R负载/R总='+vg.toFixed(1)+'×'+Rl+'/'+Rt+'='+lv2.toFixed(2)+'V</b>',msg:'主控室供电恢复！',ai:'完美！负载电压'+lv2.toFixed(2)+'V。'});}
+function cf(l,t,n){if(go||wn)return;md='correct';Rl=l;Rt=t;sa('配置'+n+'：R总='+t+'Ω。电源需调多少？');hh();ht=0;}
+function re(){go=wn=false;gr=true;ht=0;vg=12;md='correct';Rl=4;Rt=14;$('l1v').value=12;$('l1vv').textContent='12.0';up();sa('请构建电路，让负载达到<b>10V</b>。');ss2('● 运行中','ss');}
+function lp(){if(!gr||go||wn){ai2=requestAnimationFrame(lp);return;}ca();up();ht+=0.016;
+if(ht>30&&ht<31)sh('💡一级：测负载电压是否达10V？');
+if(ht>60&&ht<61)sh('💡二级：U负载=U电源×R负载/R总');
+if(ht>90&&ht<91)sh('💡三级：试配置B，电源调20V');
+if(cr>3)fl('过流！'+cr.toFixed(2)+'A>3A。P=I²R！');
+if(md==='short'&&cr>10)fl('短路！保险丝熔断！');
+if(Math.abs(lv2-10)<1&&cr<=3&&cr>0&&!wn)wf();
+ai2=requestAnimationFrame(lp);}
+$('l1v').oninput=function(){vg=parseFloat(this.value);$('l1vv').textContent=vg.toFixed(1);};
+$('l1c1').onclick=function(){cf(4,14,'A');};$('l1c2').onclick=function(){cf(10,20,'B');};$('l1c3').onclick=function(){cf(4.8,14.8,'C');};
+$('l1sh').onclick=function(){if(!go&&!wn){md='short';sa('短路！电流急剧增大！');ht=0;}};$('l1re').onclick=re;
+gd={gr:true,r:re};ai2=requestAnimationFrame(lp);
+}
+
+// ==================== 第二关：穿越高压隔离区 ====================
+function i2(){
+so('规划安全路径，避免穿越强电场区域');
+sa('通道充满残留电荷。等势面越密电场越强。从左侧走到右侧出口！');
+sc('<button id="l2p1">🗺 A：直线穿越</button><button id="l2p2">🗺 B：沿等势线绕行</button><button id="l2p3">🗺 C：使用接地棒</button><button id="l2re">🔁 重置</button>');
+si('⚡电场:<span id="l2e">0</span>V/m 状态:<span id="l2sf" style="color:#0f0">安全</span>');
+
+var ef=0,go2=false,wn2=false,gr2=true,pc='',st2=Date.now(),ht2=0;
+function up2(){$('l2e').textContent=ef;var s=$('l2sf');if(ef>100){s.textContent='⚠危险！';s.style.color='#f44';}else if(ef>50){s.textContent='⚡警告';s.style.color='#fa0';}else{s.textContent='安全';s.style.color='#0f0';}}
+function fl2(m){go2=true;gr2=false;sa(m);ss2('⚠ 触电！','sd');hh();}
+function wf2(){wn2=true;gr2=false;var t=((Date.now()-st2)/1000).toFixed(1);
+tv({t:'🔓 安全通过！',ln:'穿越高压隔离区',st:'<div><span class="sl2">电场</span><br><span class="sv">'+ef+'V/m</span></div><div><span class="sl2">路径</span><br><span class="sv">'+(pc==='curve'?'沿等势线':'接地棒')+'</span></div><div><span class="sl2">用时</span><br><span class="sv">'+t+'s</span></div>',fh:'✅ <b>E=-dV/dx</b>，等势面密处电场强。沿等势面移动安全。',msg:'成功穿越高压隔离区！',ai:'完美！你理解了等势面与电场的关系。'});}
+function ch(t){if(go2||wn2)return;pc=t;hh();ht2=0;
+if(t==='straight'){ef=200;up2();sa('直线穿越！电场200V/m。触电！');setTimeout(function(){if(!wn2&&!go2)fl2('触电！等势面密处电场强。');},1500);}
+else if(t==='curve'){ef=20;up2();sa('沿等势线绕行，安全通过。');setTimeout(function(){if(!wn2&&!go2)wf2();},2000);}
+else{ef=10;up2();sa('接地棒拉低电势，安全通过。');setTimeout(function(){if(!wn2&&!go2)wf2();},2000);}}
+function re2(){go2=wn2=false;gr2=true;ht2=0;ef=0;pc='';up2();sa('通道充满残留电荷。规划安全路径。');ss2('● 运行中','ss');}
+function lp2(){if(!gr2||go2||wn2){ai2=requestAnimationFrame(lp2);return;}ht2+=0.016;
+if(ht2>30&&ht2<31)sh('💡一级：等势面越密，电场越强');
+if(ht2>60&&ht2<61)sh('💡二级：沿等势面移动，电场力不做功');
+if(ht2>90&&ht2<91)sh('💡三级：尝试路径B或C');
+ai2=requestAnimationFrame(lp2);}
+$('l2p1').onclick=function(){ch('straight');};$('l2p2').onclick=function(){ch('curve');};$('l2p3').onclick=function(){ch('ground');};$('l2re').onclick=re2;
+gd={gr:true,r:re2};ai2=requestAnimationFrame(lp2);
+}
+
+// ==================== 第三关：粒子加速器校准（已修正） ====================
+function i3(){
+so('调节磁场使电子偏转半径达2.0m（容差±0.1m）');
+sa('泄漏的高能电子束！调节磁场B将电子导入接收槽。<b>电子带负电荷！</b>');
+sc('<div class="sl"><label>磁场B (mT)</label><input type="range" id="l3b" min="5" max="100" value="30" step="0.5"><span id="l3bv" style="color:#0ff">30.0</span> mT</div><button id="l3dr">🔄 切换方向(<span id="l3dl">向里</span>)</button><button id="l3fr">🎯 发射</button><button id="l3re">🔁 重置</button>');
+si('🧲B:<span id="l3b2">30.0</span>mT(<span id="l3bd">向里</span>)<br>📐半径:<span id="l3r">--</span>m 🎯目标:2.0m');
+
+// 物理参数：m=1e-6 kg, q=1e-3 C, v=50 m/s, 目标r=2.0m
+// B = mv/(qr) = 1e-6*50/(1e-3*2) = 5e-5/2e-3 = 0.025 mT... 不对
+// 1e-6*50 = 5e-5, 1e-3*2 = 2e-3, 5e-5/2e-3 = 0.025 mT = 25 μT 太小
+// 调整：q=1e-6 C, 则 B = 5e-5/(1e-6*2) = 5e-5/2e-6 = 25 T 太大
+// 用：m=1e-3, q=1e-6, v=100, r=2 => B=1e-3*100/(1e-6*2)=0.1/2e-6=50000T 还是大
+// 最终方案：使用无量纲化参数，B单位为mT，公式 r = k/B，k=60
+// 则 B=30mT 时 r=2.0m ✓
+
+var k=60, B3=30, di3=true, rad=0, go3=false, wn3=false, gr3=true, fd=false, st3=Date.now(), ht3=0;
+function ca3(){rad=k/B3;}
+function up3(){
+$('l3b2').textContent=B3.toFixed(1);$('l3bd').textContent=di3?'向里':'向外';
+$('l3r').textContent=fd?rad.toFixed(2):'--';
+if(fd)$('l3r').style.color=Math.abs(rad-2.0)<0.1?'#0f0':'#fa0';
+}
+function fl3(m){go3=true;gr3=false;sa(m);ss2('⚠ 偏离','sd');hh();}
+function wf3(){wn3=true;gr3=false;var t=((Date.now()-st3)/1000).toFixed(1);
+tv({t:'🔓 电子束已校准！',ln:'粒子加速器校准',
+st:'<div><span class="sl2">B</span><br><span class="sv">'+B3.toFixed(1)+'mT</span></div><div><span class="sl2">半径</span><br><span class="sv">'+rad.toFixed(2)+'m</span></div><div><span class="sl2">误差</span><br><span class="sv">'+Math.abs(rad-2.0).toFixed(2)+'m</span></div><div><span class="sl2">用时</span><br><span class="sv">'+t+'s</span></div>',
+fh:'✅ <b>r = k/B = 60/'+B3.toFixed(1)+' = '+rad.toFixed(2)+'m</b>（目标2.0m）',
+msg:'电子束成功导入接收槽！全部关卡完成！',
+ai:'完美！半径'+rad.toFixed(2)+'m。洛伦兹力提供向心力：qvB=mv²/r！'});}
+
+function fr(){
+if(go3||wn3)return;fd=true;ca3();up3();hh();ht3=0;
+sa('发射！偏转半径r='+rad.toFixed(2)+'m。');
+if(!di3){setTimeout(function(){if(!wn3&&!go3)fl3('方向错误！电子带负电荷，请切换磁场方向。');},1500);return;}
+if(Math.abs(rad-2.0)<0.1){setTimeout(function(){if(!wn3&&!go3)wf3();},1500);}
+else if(rad<2.0){setTimeout(function(){if(!wn3&&!go3)fl3('半径'+rad.toFixed(2)+'m太小！r=k/B，需<b>减小B</b>增大半径。当前B='+B3.toFixed(1)+'mT。');},1500);}
+else{setTimeout(function(){if(!wn3&&!go3)fl3('半径'+rad.toFixed(2)+'m太大！需<b>增大B</b>减小半径。当前B='+B3.toFixed(1)+'mT。');},1500);}
+}
+
+function re3(){go3=wn3=false;gr3=true;ht3=0;fd=false;B3=30;di3=true;$('l3b').value=30;$('l3bv').textContent='30.0';$('l3dl').textContent='向里';up3();sa('调节B，将电子导入接收槽（目标2.0m）。r=k/B，k=60。');ss2('● 运行中','ss');}
+
+function lp3(){if(!gr3||go3||wn3){ai2=requestAnimationFrame(lp3);return;}ht3+=0.016;
+if(ht3>30&&ht3<31)sh('💡一级：电子带负电荷，左手定则判断偏转方向');
+if(ht3>60&&ht3<61)sh('💡二级：r=k/B=60/B，目标2.0m，B应为多少？');
+if(ht3>90&&ht3<91)sh('💡三级：B=60/2.0=<b>30mT</b>，当前默认值正好是30mT，直接发射！');
+ai2=requestAnimationFrame(lp3);}
+
+$('l3b').oninput=function(){B3=parseFloat(this.value);$('l3bv').textContent=B3.toFixed(1);};
+$('l3dr').onclick=function(){if(go3||wn3)return;di3=!di3;$('l3dl').textContent=di3?'向里':'向外';sa('方向切换为'+(di3?'向里':'向外'));};
+$('l3fr').onclick=fr;$('l3re').onclick=re3;
+gd={gr:true,r:re3};ai2=requestAnimationFrame(lp3);
+}
+
+// ==================== 初始化 ====================
+um();
+</script>
+</body>
+</html>
